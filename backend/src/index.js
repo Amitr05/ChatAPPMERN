@@ -1,10 +1,43 @@
-//const express=require("express");
-import express from "express"; 
-//have to change type to module in json file
-import mongoose from "mongoose";
+import express from "express";
+import http from "http";
 import cors from "cors";
-import "dotenv/config"
-const app =express();
+import "dotenv/config";
 
-console.log("DB)URL=",process.env.DB_URL);
-app.listen(3000, () => console.log("Server is up and running on port 3"));
+import connectDB from "./config/db.js";
+import authRoutes from "./routes/auth.js";
+import messageRoutes from "./routes/messages.js";
+import { attachSockets } from "./sockets/chat.js";
+
+const PORT = process.env.PORT || 4000;
+const CORS_ORIGIN = process.env.CLIENT_ORIGIN || "*";
+
+const app = express();
+app.use(cors({ origin: CORS_ORIGIN }));
+app.use(express.json());
+
+app.get("/api/health", (_req, res) => res.json({ ok: true, uptime: process.uptime() }));
+app.use("/api/auth", authRoutes);
+app.use("/api/messages", messageRoutes);
+
+const httpServer = http.createServer(app);
+const io = attachSockets(httpServer, CORS_ORIGIN);
+
+async function start() {
+  await connectDB(process.env.DB_URL);
+  httpServer.listen(PORT, () =>
+    console.log(`[api] ready on http://localhost:${PORT} (socket.io attached)`)
+  );
+}
+
+start().catch((err) => {
+  console.error("[fatal]", err.message);
+  process.exit(1);
+});
+
+// graceful shutdown
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    io.close();
+    httpServer.close(() => process.exit(0));
+  });
+}

@@ -1,19 +1,28 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Real-time chat API — Express + Socket.IO + JWT + MongoDB",
+  "main": "src/index.js",
   "scripts": {
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "bench": "node benchmark/benchmark.mjs"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Amit Ravi Mishra",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mongoose": "^9.7.3"
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.7.3",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4",
+    "socket.io-client": "^4.8.1"
   }
 }
