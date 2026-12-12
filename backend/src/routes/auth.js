@@ -20,8 +20,12 @@ router.post("/register", async (req, res) => {
       username,
       passwordHash: await User.hashPassword(password),
     });
+    req.app.get("io")?.emit("users:updated", user.toPublic());
     res.status(201).json({ token: signToken(user), user: user.toPublic() });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: "username already taken" });
+    }
     res.status(500).json({ error: "registration failed" });
   }
 });

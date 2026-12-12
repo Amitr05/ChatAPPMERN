@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-export default function MessageInput({ onSend, onTyping, disabled }) {
+export default function MessageInput({ onSend, onTyping, disabled, placeholder = "Type a message…" }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const typingStop = useRef(null);
@@ -29,7 +29,7 @@ export default function MessageInput({ onSend, onTyping, disabled }) {
       <input
         value={text}
         onChange={handleChange}
-        placeholder={disabled ? "Waiting for connection…" : "Type a message…"}
+        placeholder={disabled ? "Waiting for connection…" : placeholder}
         maxLength={2000}
         disabled={disabled}
         aria-label="Message"

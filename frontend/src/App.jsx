@@ -3,7 +3,14 @@ import AuthPage from "./components/AuthPage.jsx";
 import ChatWindow from "./components/ChatWindow.jsx";
 
 function Gate() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <main className="auth">
+        <p className="muted">Loading SocketChat…</p>
+      </main>
+    );
+  }
   return user ? <ChatWindow /> : <AuthPage />;
 }
 

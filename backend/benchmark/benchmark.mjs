@@ -13,6 +13,7 @@
  * Run: npm run bench   (from backend/)
  */
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import io from "socket.io-client";
 
@@ -68,7 +69,7 @@ async function main() {
 
   console.log("[bench] starting backend child process...");
   const server = spawn("node", ["src/index.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env: { ...process.env, PORT: String(PORT), DB_URL: dbUri, JWT_SECRET: "bench-secret", CLIENT_ORIGIN: "*" },
     stdio: ["ignore", "pipe", "pipe"],
   });

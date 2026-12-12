@@ -6,8 +6,9 @@ const messageSchema = new mongoose.Schema(
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     username: { type: String, required: true },
     text: { type: String, required: true, maxlength: 2000 },
+    edited: { type: Boolean, default: false },
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: true }
 );
 
 // Fast history queries: newest messages of a room first
@@ -19,6 +20,7 @@ messageSchema.methods.toPublic = function () {
     room: this.room,
     username: this.username,
     text: this.text,
+    edited: Boolean(this.edited),
     createdAt: this.createdAt.toISOString(),
   };
 };
