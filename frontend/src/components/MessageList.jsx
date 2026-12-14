@@ -1,7 +1,11 @@
+
 import { useEffect, useRef, useState } from "react";
 
 function formatTime(iso) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export default function MessageList({
@@ -24,11 +28,42 @@ export default function MessageList({
   const [editText, setEditText] = useState("");
   const [busyId, setBusyId] = useState(null);
 
+  // Clipboard feedback
+  const [copyFeedback, setCopyFeedback] = useState(null);
+  const copyTimer = useRef(null);
+
+  async function handleCopy(message) {
+    clearTimeout(copyTimer.current);
+
+    try {
+      await navigator.clipboard.writeText(message.text);
+      setCopyFeedback({
+        id: message.id,
+        label: "Copied!",
+      });
+    } catch {
+      setCopyFeedback({
+        id: message.id,
+        label: "Copy failed",
+      });
+    }
+
+    copyTimer.current = setTimeout(() => {
+      setCopyFeedback(null);
+    }, 1500);
+  }
+
+  useEffect(() => {
+    return () => clearTimeout(copyTimer.current);
+  }, []);
+
   async function handleLoadOlder() {
     if (containerRef.current) {
-      prevScrollHeightRef.current = containerRef.current.scrollHeight;
+      prevScrollHeightRef.current =
+        containerRef.current.scrollHeight;
       isPrependingRef.current = true;
     }
+
     await onLoadOlder();
   }
 
@@ -40,8 +75,11 @@ export default function MessageList({
   async function saveEdit(e, id) {
     e.preventDefault();
     const trimmed = editText.trim();
+
     if (!trimmed) return;
+
     setBusyId(id);
+
     try {
       await onEdit(id, trimmed);
       setEditingId(null);
@@ -52,6 +90,7 @@ export default function MessageList({
 
   async function handleDelete(id) {
     setBusyId(id);
+
     try {
       await onDelete(id);
     } finally {
@@ -61,26 +100,40 @@ export default function MessageList({
 
   useEffect(() => {
     const container = containerRef.current;
+
     if (!container) return;
 
     if (isPrependingRef.current) {
-      const diff = container.scrollHeight - (prevScrollHeightRef.current || 0);
+      const diff =
+        container.scrollHeight -
+        (prevScrollHeightRef.current || 0);
+
       container.scrollTop += diff;
       isPrependingRef.current = false;
       return;
     }
 
     const lastMsg = messages[messages.length - 1];
-    const isNewBottomMessage = lastMsg && lastMsg.id !== prevLastIdRef.current;
+
+    const isNewBottomMessage =
+      lastMsg && lastMsg.id !== prevLastIdRef.current;
+
     prevLastIdRef.current = lastMsg?.id;
 
     if (isNewBottomMessage || typingUsers.length > 0) {
-      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      endRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
     }
   }, [messages, typingUsers.length]);
 
   return (
-    <section ref={containerRef} className="messages" aria-live="polite">
+    <section
+      ref={containerRef}
+      className="messages"
+      aria-live="polite"
+    >
       {hasMore && messages.length > 0 && (
         <button
           type="button"
@@ -88,52 +141,101 @@ export default function MessageList({
           onClick={handleLoadOlder}
           disabled={loadingMore}
         >
-          {loadingMore ? "Loading older messages…" : "↑ Load older messages"}
+          {loadingMore
+            ? "Loading older messages…"
+            : "↑ Load older messages"}
         </button>
       )}
 
       {messages.length === 0 && (
-        <p className="muted empty-chat">No messages yet. Say hello!</p>
+        <p className="muted empty-chat">
+          No messages yet. Say hello!
+        </p>
       )}
 
       {messages.map((m) => {
         const isMine = m.username === me;
         const isEditing = editingId === m.id;
+
         return (
-          <article key={m.id} className={`msg ${isMine ? "mine" : ""}`}>
+          <article
+            key={m.id}
+            className={`msg ${isMine ? "mine" : ""}`}
+          >
             <div className="meta">
               <strong>{isMine ? "You" : m.username}</strong>
               <time>{formatTime(m.createdAt)}</time>
-              {m.edited && <span className="edited">(edited)</span>}
-              {isMine && !isEditing && (
+
+              {m.edited && (
+                <span className="edited">(edited)</span>
+              )}
+
+              {!isEditing && (
                 <span className="msg-actions">
-                  <button type="button" className="link action-btn" onClick={() => startEdit(m)}>
-                    Edit
-                  </button>
                   <button
                     type="button"
-                    className="link action-btn danger"
-                    disabled={busyId === m.id}
-                    onClick={() => handleDelete(m.id)}
+                    className="link action-btn"
+                    onClick={() => handleCopy(m)}
+                    aria-label="Copy message"
                   >
-                    Delete
+                    {copyFeedback?.id === m.id
+                      ? copyFeedback.label
+                      : "Copy"}
                   </button>
+
+                  {isMine && (
+                    <>
+                      <button
+                        type="button"
+                        className="link action-btn"
+                        onClick={() => startEdit(m)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="link action-btn danger"
+                        disabled={busyId === m.id}
+                        onClick={() => handleDelete(m.id)}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </span>
               )}
             </div>
 
             {isEditing ? (
-              <form className="edit-form" onSubmit={(e) => saveEdit(e, m.id)}>
+              <form
+                className="edit-form"
+                onSubmit={(e) => saveEdit(e, m.id)}
+              >
                 <input
                   value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
+                  onChange={(e) =>
+                    setEditText(e.target.value)
+                  }
                   maxLength={2000}
                   autoFocus
                 />
-                <button type="submit" className="ghost" disabled={busyId === m.id || !editText.trim()}>
+
+                <button
+                  type="submit"
+                  className="ghost"
+                  disabled={
+                    busyId === m.id || !editText.trim()
+                  }
+                >
                   Save
                 </button>
-                <button type="button" className="ghost" onClick={() => setEditingId(null)}>
+
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => setEditingId(null)}
+                >
                   Cancel
                 </button>
               </form>
@@ -146,9 +248,12 @@ export default function MessageList({
 
       {typingUsers.length > 0 && (
         <p className="typing muted">
-          {typingUsers.length === 1 ? `${typingUsers[0]} is typing…` : `${typingUsers.join(", ")} are typing…`}
+          {typingUsers.length === 1
+            ? `${typingUsers[0]} is typing…`
+            : `${typingUsers.join(", ")} are typing…`}
         </p>
       )}
+
       <div ref={endRef} />
     </section>
   );
